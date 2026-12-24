@@ -1,0 +1,25 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Теньком — прогулки с семьёй</title>
+<style>
+*{box-sizing:border-box}body{background:#fff9e9;color:#103f39;font:17px Arial;margin:auto;max-width:1180px;padding:3vw}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:14px}header{border-bottom:1px solid #103f3933;padding-bottom:22px;font-size:15px}main{display:grid;grid-template-columns:1fr 1fr;gap:5%;margin-top:42px}h1{font-size:clamp(44px,5vw,74px);letter-spacing:-.05em;line-height:.98;margin:12px 0 20px}p{line-height:1.45}article{background:white;border-radius:26px;padding:30px;box-shadow:0 12px 60px #123e3710}label{flex:1;font-size:14px}select,button{background:#fff9e9;color:inherit;font:bold 16px Arial;border:0;border-radius:12px;padding:14px;cursor:pointer}select{width:100%;margin:7px 0 16px}button:hover{box-shadow:inset 0 0 0 2px #81c7a0}#hours{display:flex;justify-content:space-between;margin:9px 0 22px;gap:3px}#hours div{flex:1;text-align:center;border-radius:8px;font-size:13px;padding:9px 0;line-height:1.7;background:#f6eee1}#hours .yes{background:#c9eed9}#hours .pick,#save{background:#103f39;color:white}h2{font-size:36px;margin:6px 0}#copy{background:#ffd460}nav{justify-content:start;flex-wrap:wrap}small{display:block;color:#42635c;line-height:1.5}#saved{margin-top:22px;font-size:15px;overflow-wrap:anywhere}#saved button{font-size:13px;padding:8px}#status{white-space:pre-line;font-size:15px} @media(max-width:760px){main{display:block;margin-top:20px}aside>img{width:40%;float:right;margin-top:-95px}aside p{width:58%;font-size:15px}article{padding:18px;clear:both}header img{width:140px}header{text-align:right;font-size:12px}h1{font-size:42px}section{gap:7px}select{padding:10px}button{font-size:14px;padding:12px}}
+</style>
+<header><img width="190" src="logo.png" alt="Теньком"><span>Москва · Демо-суббота<br>Учебные данные</span></header>
+<main><aside><h1>Когда идём<br>в парк?</h1><p>Задайте время и температуру. Проверим каждый час прогулки.</p><img width="100%" src="hero.png" alt="Мяч на дорожке в парке"></aside><article>
+<section><label>Выход с<select id="a"></select></label><label>Вернуться к<select id="b"></select></label></section>
+<section><label>Длительность<select id="dur"></select></label><label>Не теплее<select id="lim"></select></label></section>
+<small>Температура в начале каждого часа</small><div id="hours"></div><div aria-live="polite"><small id="hint"></small><h2 id="time"></h2><p id="reason"></p></div>
+<nav><button id="save">Сохранить</button><button id="copy">Скопировать план</button></nav><div id="status" role="status"></div><div id="saved"></div></article></main>
+<script>
+const $=id=>document.getElementById(id),temp=[24,27,30,31,32,31,29,27,25,23],clock=h=>h+':00';let plan='',last='';
+function fill(id,l,h,v,fmt){for(let i=l;i<=h;i++)$(id).add(new Option(fmt(i),i,false,i===v));$(id).onchange=render}
+fill('a',10,19,10,clock);fill('b',11,20,20,clock);fill('dur',1,4,2,x=>x+' ч');fill('lim',20,35,25,x=>x+' °C');
+function render(){let [a,b,n,t]=['a','b','dur','lim'].map(id=>+$(id).value),s;
+for(let i=a;i+n<=b;i++)if(Math.max(...temp.slice(i-10,i-10+n))<=t){s=i;break}
+$('status').textContent='';$('hours').innerHTML=temp.map((v,i)=>'<div class="'+(i+10>=s&&i+10<s+n?'pick':v<=t&&i+10>=a&&i+10<b?'yes':'')+'">'+(i+10)+'<br><b>'+v+'°</b></div>').join('');
+$('hint').textContent=s?'Первый подходящий интервал':'Измените условия';$('time').textContent=s?clock(s)+'–'+clock(s+n):'Нет вариантов';
+$('reason').textContent=s?temp.slice(s-10,s-10+n).map((v,j)=>'В '+clock(s+j)+' — '+v+' °C').join(', ')+'.':b<=a?'Возвращение должно быть позже выхода.':b-a<n?'Для прогулки не хватает времени.':'Попробуйте сократить прогулку или расширить время поиска.';
+plan=s?'Теньком · Демо-суббота, Москва. Идём в парк с '+clock(s)+' до '+clock(s+n)+'. '+$('reason').textContent:'';document.querySelector('nav').style.display=s?'flex':'none'}
+function show(){let el=$('saved');el.textContent=last?'Сохранено • '+last+' ':'';if(last){let btn=document.createElement('button');btn.textContent='Удалить';btn.onclick=()=>{last='';try{localStorage.removeItem('tenkom')}catch{}show()};el.append(btn)}}
+$('save').onclick=()=>{last=plan;try{localStorage.setItem('tenkom',last)}catch{$('status').textContent='План доступен до закрытия страницы.'}show()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(plan);$('status').textContent='План скопирован.'}catch{$('status').textContent='Выделите и скопируйте текст вручную.\n'+plan}};
+try{last=localStorage.getItem('tenkom')||''}catch{}render();show()
+</script></html>
